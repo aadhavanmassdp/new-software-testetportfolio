@@ -10,9 +10,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Formspree AJAX SDK (handles submit, errors, button state) -->
-  <script src="https://unpkg.com/@formspree/ajax@1" defer></script>
-
   <style>
     :root {
       --bg-deep:        #0a141c;
@@ -192,6 +189,8 @@
 
     /* ============================================================
        HERO — 3D STAGE
+       Parent has perspective + preserve-3d so children's
+       translateZ actually render as depth.
        ============================================================ */
     .hero {
       text-align: center;
@@ -201,6 +200,8 @@
       transform-style: preserve-3d;
       position: relative;
     }
+    /* A flat "backdrop plane" pushed behind the text — this is what
+       gives the hero visible parallax depth when the pointer moves. */
     .hero::before {
       content: "";
       position: absolute;
@@ -238,6 +239,7 @@
     }
     .hero-tagline strong { color: var(--accent); }
 
+    /* Pointer-driven hero parallax (set by JS on the .hero element) */
     .hero {
       --hero-rx: 0deg;
       --hero-ry: 0deg;
@@ -363,11 +365,17 @@
 
     /* ============================================================
        TILT TARGETS — shared plumbing for every [data-tilt] element.
+       CRITICAL FIXES:
+       1) Container gets perspective + preserve-3d so the child's
+          rotateX/rotateY renders as real 3D.
+       2) The hover state does NOT overwrite `transform` with a
+          non-tilt rule — that was killing the tilt.
+       3) The transform is always the same function chain, so the
+          transition has something to interpolate.
        ============================================================ */
     .project-card,
     .ach-card,
-    .service-card,
-    .conf-card {
+    .service-card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius);
@@ -379,11 +387,11 @@
                   transform    var(--dur) var(--ease);
     }
     .project-card { padding: 1.4rem 1.8rem; margin-bottom: 1.3rem; }
-    .ach-card, .service-card, .conf-card { padding: 1.4rem 1.3rem; }
+    .ach-card, .service-card { padding: 1.4rem 1.3rem; }
 
+    /* Parent grids — perspective so the tilt reads as depth */
     .ach-grid,
-    .service-grid,
-    .conf-grid {
+    .service-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 1.2rem;
@@ -391,10 +399,12 @@
       transform-style: preserve-3d;
     }
 
+    /* Tilt transform — the ONLY transform rule on hover for [data-tilt].
+       When --rx/--ry are 0deg, it reads as a flat lift; when JS
+       writes them, it tilts. */
     .project-card[data-tilt],
     .ach-card[data-tilt],
-    .service-card[data-tilt],
-    .conf-card[data-tilt] {
+    .service-card[data-tilt] {
       transform:
         translateZ(0)
         translateY(-4px)
@@ -403,8 +413,7 @@
     }
     .project-card[data-tilt]:hover,
     .ach-card[data-tilt]:hover,
-    .service-card[data-tilt]:hover,
-    .conf-card[data-tilt]:hover {
+    .service-card[data-tilt]:hover {
       border-color: var(--accent);
       box-shadow: 0 20px 34px -14px var(--accent-glow);
       transform:
@@ -417,14 +426,12 @@
     @media (hover: none) {
       .project-card[data-tilt],
       .ach-card[data-tilt],
-      .service-card[data-tilt],
-      .conf-card[data-tilt] {
+      .service-card[data-tilt] {
         transform: none;
       }
       .project-card[data-tilt]:hover,
       .ach-card[data-tilt]:hover,
-      .service-card[data-tilt]:hover,
-      .conf-card[data-tilt]:hover { transform: none; }
+      .service-card[data-tilt]:hover { transform: none; }
     }
 
     .project-header {
@@ -503,17 +510,11 @@
     .exp-desc { color: var(--text-secondary); font-size: 0.94rem; margin-top: 0.35rem; }
 
     /* ---------- Cards content ---------- */
-    .ach-title, .service-title, .conf-title {
-      font-size: 1.02rem; font-weight: 600; margin-bottom: 0.25rem;
-    }
-    .ach-meta, .conf-meta {
-      font-size: 0.8rem; color: var(--accent); font-weight: 500; margin-bottom: 0.4rem;
-    }
-    .ach-desc, .service-desc, .conf-desc {
-      font-size: 0.9rem; color: var(--text-secondary);
-    }
-    .service-card, .conf-card { display: flex; flex-direction: column; gap: 0.55rem; }
-    .service-desc, .conf-desc { flex: 1; }
+    .ach-title, .service-title { font-size: 1.02rem; font-weight: 600; margin-bottom: 0.25rem; }
+    .ach-meta { font-size: 0.8rem; color: var(--accent); font-weight: 500; margin-bottom: 0.4rem; }
+    .ach-desc, .service-desc { font-size: 0.9rem; color: var(--text-secondary); }
+    .service-card { display: flex; flex-direction: column; gap: 0.55rem; }
+    .service-desc { flex: 1; }
     .service-link {
       align-self: flex-start;
       font-size: 0.8rem; font-weight: 600;
@@ -550,13 +551,12 @@
       transform: translateZ(24px) translateY(-2px) rotateX(-8deg);
     }
 
-    /* ---------- Contact form ---------- */
     .form-card {
-      max-width: 620px; margin: 0 auto;
+      max-width: 560px; margin: 0 auto;
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius);
-      padding: 2rem 2.2rem; text-align: left;
+      padding: 2rem; text-align: center;
       perspective: 900px;
       transform-style: preserve-3d;
       transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease);
@@ -566,50 +566,9 @@
       border-color: var(--accent);
     }
     .form-title { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.6rem; }
-    .form-intro { color: var(--text-secondary); font-size: 1rem; margin-bottom: 1.4rem; }
-    .form-group { margin-bottom: 1rem; }
-    .form-group label {
-      display: block; font-size: 0.85rem; font-weight: 500;
-      color: var(--text-secondary); margin-bottom: 0.35rem; letter-spacing: 0.02em;
-    }
-    .form-group input,
-    .form-group textarea {
-      width: 100%; padding: 0.7rem 1rem;
-      background: rgba(0, 40, 55, 0.75);
-      border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      color: var(--text-primary);
-      font-size: 0.95rem; font-family: inherit;
-      transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
-      outline: none;
-    }
-    .form-group input:focus,
-    .form-group textarea:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(238, 155, 0, 0.2);
-    }
-    .form-group input::placeholder,
-    .form-group textarea::placeholder { color: var(--text-muted); }
-    .form-group textarea { resize: vertical; min-height: 120px; }
-
-    /* Honeypot field — bots fill it, humans never see it */
-    .form-honeypot {
-      position: absolute; left: -9999px;
-      width: 1px; height: 1px; overflow: hidden;
-    }
-
-    /* Per-field error slot (populated by @formspree/ajax) */
-    .form-field-error {
-      display: block;
-      margin-top: 0.3rem;
-      font-size: 0.8rem;
-      color: #ff8a80;
-    }
-    .form-field-error:empty { display: none; }
-
     .form-btn {
       display: inline-flex; align-items: center; justify-content: center;
-      margin-top: 0.4rem; padding: 0.8rem 2rem; border-radius: 40px;
+      margin-top: 1.2rem; padding: 0.8rem 2rem; border-radius: 40px;
       background: linear-gradient(135deg, var(--teal-dark), var(--accent-strong));
       color: var(--text-primary);
       font-weight: 600; font-size: 0.95rem;
@@ -617,18 +576,8 @@
       box-shadow: 0 8px 22px -6px var(--accent-glow);
       transform-style: preserve-3d;
       transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
-      font-family: inherit;
     }
-    .form-btn:hover:not(:disabled) { transform: translateZ(30px) translateY(-2px); box-shadow: 0 12px 30px -8px var(--accent-glow); }
-    .form-btn:disabled { opacity: 0.6; cursor: wait; }
-
-    .form-msg {
-      margin-top: 1rem; font-size: 0.9rem; color: var(--mint);
-      display: none;
-    }
-    .form-msg:not(:empty) { display: block; }
-    .form-msg.error { color: #ff8a80; }
-    .form-msg.success { color: var(--mint); }
+    .form-btn:hover { transform: translateZ(30px) translateY(-2px); box-shadow: 0 12px 30px -8px var(--accent-glow); }
 
     /* ---------- Footer ---------- */
     .footer {
@@ -650,13 +599,12 @@
       .project-card[data-tilt],
       .ach-card[data-tilt],
       .service-card[data-tilt],
-      .conf-card[data-tilt],
       .hero-greeting, .hero-name, .hero-tagline { transform: none !important; }
     }
 
     /* ---------- backdrop-filter fallback ---------- */
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      .glass, .glass-dropdown, .form-card, .ach-card, .project-card, .service-card, .conf-card {
+      .glass, .glass-dropdown, .form-card, .ach-card, .project-card, .service-card {
         background: rgba(0, 30, 42, 0.94);
       }
     }
@@ -685,7 +633,6 @@
         <li><a href="#projects"     data-section="projects">Projects</a></li>
         <li><a href="#experience"   data-section="experience">Experience</a></li>
         <li><a href="#achievements" data-section="achievements">Achievements</a></li>
-        <li><a href="#conferences"  data-section="conferences">Conferences</a></li>
         <li><a href="#services"     data-section="services">Services</a></li>
         <li><a href="#contact"      data-section="contact">Contact</a></li>
       </ul>
@@ -897,23 +844,6 @@
       </ul>
     </section>
 
-    <!-- Conferences -->
-    <section aria-labelledby="conferences-h" id="conferences">
-      <h2 class="section-heading reveal-3d" id="conferences-h">Conferences</h2>
-      <ul class="conf-grid reveal">
-        <li class="conf-card" data-tilt>
-          <h3 class="conf-title">Test Flix</h3>
-          <p class="conf-meta">World leading software testing conference</p>
-          <p class="conf-desc">Attended and participated in workshops on modern testing strategies, CI/CD integration, and AI in QA. Networked with industry experts.</p>
-        </li>
-        <li class="conf-card" data-tilt>
-          <h3 class="conf-title">TestMu</h3>
-          <p class="conf-meta">World's largest software testing conference</p>
-          <p class="conf-desc">Engaged in sessions about test automation frameworks, performance testing, and emerging tools. Collaborated with testers from global companies.</p>
-        </li>
-      </ul>
-    </section>
-
     <section aria-labelledby="services-h" id="services">
       <h2 class="section-heading reveal-3d" id="services-h">Freelance services</h2>
       <div class="glass card-pad reveal">
@@ -957,47 +887,13 @@
         <li><a class="contact-pill" href="https://wa.me/918489920988" target="_blank" rel="noopener">WhatsApp</a></li>
       </ul>
 
-      <!-- Contact form → Formspree via @formspree/ajax -->
       <div class="form-card reveal">
-        <h3 class="form-title">Send a message</h3>
-        <p class="form-intro">
-          Fill in the form and I'll get back to you. Prefer email directly?
-          <a href="mailto:aadthiyaa@gmail.com" style="color: var(--accent); text-decoration: underline;">aadthiyaa@gmail.com</a>
-        </p>
-
-        <form id="contactForm">
-          <div class="form-group">
-            <label for="name">Your name</label>
-            <input type="text" id="name" name="name" data-fs-field
-                   placeholder="Enter your name" autocomplete="name" required>
-            <span data-fs-error="name" class="form-field-error"></span>
-          </div>
-
-          <div class="form-group">
-            <label for="email">Email address</label>
-            <input type="email" id="email" name="email" data-fs-field
-                   placeholder="you@example.com" autocomplete="email" required>
-            <span data-fs-error="email" class="form-field-error"></span>
-          </div>
-
-          <div class="form-group">
-            <label for="message">Message</label>
-            <textarea id="message" name="message" data-fs-field
-                      placeholder="Tell me about the role or project..." required></textarea>
-            <span data-fs-error="message" class="form-field-error"></span>
-          </div>
-
-          <!-- Honeypot — hidden from humans, catnip for bots -->
-          <div class="form-honeypot" aria-hidden="true">
-            <label for="company">Company</label>
-            <input type="text" id="company" name="_gotcha" tabindex="-1" autocomplete="off">
-          </div>
-
-          <button type="submit" class="form-btn" data-fs-submit-btn>Send message</button>
-
-          <div class="form-msg success" data-fs-success role="status" aria-live="polite"></div>
-          <div class="form-msg error" data-fs-error role="alert"></div>
-        </form>
+        <h3 class="form-title">Prefer email?</h3>
+        <p class="profile-text">The fastest route is a direct email — the button below opens your mail client pre-filled.</p>
+        <a class="form-btn"
+           href="mailto:aadthiyaa@gmail.com?subject=Project%20enquiry&body=Hi%20Aadhavan%2C%0A%0A">
+          Email me
+        </a>
       </div>
     </section>
   </main>
@@ -1087,7 +983,8 @@
       }
 
       /* ============================================================
-         4. 3D TILT — pointer-driven
+         4. 3D TILT — fires on pointerenter AND pointermove so the
+         first hover immediately tilts even before the pointer moves.
          ============================================================ */
       function initTilt() {
         if (reduceMotion) return;
@@ -1134,7 +1031,10 @@
       }
 
       /* ============================================================
-         5. HERO PARALLAX
+         5. HERO PARALLAX — sets --hero-rx/--hero-ry on .hero so the
+         children (which already have translateZ) visibly rotate
+         around the pointer. This is what makes the hero's Z-depth
+         readable at rest.
          ============================================================ */
       function initHeroParallax() {
         if (reduceMotion) return;
@@ -1231,22 +1131,6 @@
         });
       }
 
-      /* ============================================================
-         7. CONTACT FORM — @formspree/ajax SDK
-         The SDK handles fetch, Accept: application/json, button
-         disabled state, [data-fs-success], and per-field errors.
-         ============================================================ */
-      function initContactForm() {
-        // SDK exposes a queue-friendly shim before the deferred script loads.
-        window.formspree = window.formspree || function () {
-          (window.formspree.q = window.formspree.q || []).push(arguments);
-        };
-        window.formspree('initForm', {
-          formElement: '#contactForm',
-          formId: 'xkjbenyw'
-        });
-      }
-
       function boot() {
         initReveal();
         initMenu();
@@ -1254,7 +1138,6 @@
         initTilt();
         initHeroParallax();
         initCanvas();
-        initContactForm();
       }
 
       if (document.readyState === 'loading') {
