@@ -10,6 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+  <!-- Formspree AJAX SDK (handles submit, errors, button state) -->
+  <script src="https://unpkg.com/@formspree/ajax@1" defer></script>
+
   <style>
     :root {
       --bg-deep:        #0a141c;
@@ -595,6 +598,15 @@
       width: 1px; height: 1px; overflow: hidden;
     }
 
+    /* Per-field error slot (populated by @formspree/ajax) */
+    .form-field-error {
+      display: block;
+      margin-top: 0.3rem;
+      font-size: 0.8rem;
+      color: #ff8a80;
+    }
+    .form-field-error:empty { display: none; }
+
     .form-btn {
       display: inline-flex; align-items: center; justify-content: center;
       margin-top: 0.4rem; padding: 0.8rem 2rem; border-radius: 40px;
@@ -614,7 +626,7 @@
       margin-top: 1rem; font-size: 0.9rem; color: var(--mint);
       display: none;
     }
-    .form-msg.show { display: block; }
+    .form-msg:not(:empty) { display: block; }
     .form-msg.error { color: #ff8a80; }
     .form-msg.success { color: var(--mint); }
 
@@ -945,21 +957,7 @@
         <li><a class="contact-pill" href="https://wa.me/918489920988" target="_blank" rel="noopener">WhatsApp</a></li>
       </ul>
 
-      <!-- ============================================================
-           CONTACT FORM
-
-           Wired to Formspree. Replace YOUR_FORM_ID with the ID you
-           get after signing up at https://formspree.io (free tier,
-           50 submissions/month). No backend to run.
-
-           Prefer Netlify Forms? Delete the action/method attributes
-           and add: data-netlify="true" — the rest works unchanged.
-
-           Prefer no third party? Delete the action/method attributes
-           and the script falls back to opening the user's mail
-           client prefilled. It never claims a message was sent
-           unless it actually was.
-           ============================================================ -->
+      <!-- Contact form → Formspree via @formspree/ajax -->
       <div class="form-card reveal">
         <h3 class="form-title">Send a message</h3>
         <p class="form-intro">
@@ -967,29 +965,26 @@
           <a href="mailto:aadthiyaa@gmail.com" style="color: var(--accent); text-decoration: underline;">aadthiyaa@gmail.com</a>
         </p>
 
-        <form id="contactForm"
-              action="https://formspree.io/f/xkjbenyw"
-              method="POST"
-              novalidate>
+        <form id="contactForm">
           <div class="form-group">
             <label for="name">Your name</label>
-            <input type="text" id="name" name="name"
-                   placeholder="Enter your name"
-                   autocomplete="name" required>
+            <input type="text" id="name" name="name" data-fs-field
+                   placeholder="Enter your name" autocomplete="name" required>
+            <span data-fs-error="name" class="form-field-error"></span>
           </div>
 
           <div class="form-group">
             <label for="email">Email address</label>
-            <input type="email" id="email" name="email"
-                   placeholder="you@example.com"
-                   autocomplete="email" required>
+            <input type="email" id="email" name="email" data-fs-field
+                   placeholder="you@example.com" autocomplete="email" required>
+            <span data-fs-error="email" class="form-field-error"></span>
           </div>
 
           <div class="form-group">
             <label for="message">Message</label>
-            <textarea id="message" name="message"
-                      placeholder="Tell me about the role or project..."
-                      required></textarea>
+            <textarea id="message" name="message" data-fs-field
+                      placeholder="Tell me about the role or project..." required></textarea>
+            <span data-fs-error="message" class="form-field-error"></span>
           </div>
 
           <!-- Honeypot — hidden from humans, catnip for bots -->
@@ -998,8 +993,10 @@
             <input type="text" id="company" name="_gotcha" tabindex="-1" autocomplete="off">
           </div>
 
-          <button type="submit" class="form-btn" id="submitBtn">Send message</button>
-          <div class="form-msg" id="contactMsg" role="status" aria-live="polite"></div>
+          <button type="submit" class="form-btn" data-fs-submit-btn>Send message</button>
+
+          <div class="form-msg success" data-fs-success role="status" aria-live="polite"></div>
+          <div class="form-msg error" data-fs-error role="alert"></div>
         </form>
       </div>
     </section>
@@ -1235,92 +1232,18 @@
       }
 
       /* ============================================================
-         7. CONTACT FORM
-         - Posts to Formspree if action URL is configured.
-         - Falls back to mailto if the placeholder is still in place.
-         - Validates on the client before sending.
-         - Never claims success unless the request actually succeeded.
+         7. CONTACT FORM — @formspree/ajax SDK
+         The SDK handles fetch, Accept: application/json, button
+         disabled state, [data-fs-success], and per-field errors.
          ============================================================ */
       function initContactForm() {
-        var form = document.getElementById('contactForm');
-        var msg = document.getElementById('contactMsg');
-        var btn = document.getElementById('submitBtn');
-        if (!form || !msg || !btn) return;
-
-        var action = form.getAttribute('action') || '';
-        var configured = action.indexOf('YOUR_FORM_ID') === -1 && action.length > 0;
-
-        function setMessage(text, kind) {
-          msg.textContent = text;
-          msg.classList.remove('error', 'success');
-          msg.classList.add('show');
-          if (kind) msg.classList.add(kind);
-        }
-
-        function clearMessage() {
-          msg.textContent = '';
-          msg.classList.remove('show', 'error', 'success');
-        }
-
-        function validate() {
-          var name = form.name.value.trim();
-          var email = form.email.value.trim();
-          var message = form.message.value.trim();
-          if (!name)    { setMessage('Please add your name.', 'error');    return false; }
-          if (!email)   { setMessage('Please add your email.', 'error');   return false; }
-          // Simple email check — server still validates
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            setMessage('That email address does not look right.', 'error'); return false;
-          }
-          if (!message) { setMessage('Please add a message.', 'error');    return false; }
-          return true;
-        }
-
-        form.addEventListener('submit', function (e) {
-          e.preventDefault();
-          clearMessage();
-          if (!validate()) return;
-
-          // Honeypot filled → silently accept, do nothing
-          if (form._gotcha && form._gotcha.value) return;
-
-          if (!configured) {
-            // No endpoint set yet → fall back to mailto so the message is not lost
-            var subject = encodeURIComponent('Portfolio enquiry from ' + form.name.value.trim());
-            var body = encodeURIComponent(
-              'From: ' + form.name.value.trim() + ' <' + form.email.value.trim() + '>\n\n' +
-              form.message.value.trim()
-            );
-            window.location.href = 'mailto:aadthiyaa@gmail.com?subject=' + subject + '&body=' + body;
-            setMessage('Opening your mail client… if nothing happens, email aadthiyaa@gmail.com directly.', 'success');
-            return;
-          }
-
-          // Real submit to Formspree (or whatever endpoint is in action)
-          btn.disabled = true;
-          var originalLabel = btn.textContent;
-          btn.textContent = 'Sending…';
-
-          fetch(action, {
-            method: 'POST',
-            body: new FormData(form),
-            headers: { 'Accept': 'application/json' }
-          })
-            .then(function (res) {
-              if (res.ok) {
-                setMessage('Thanks — your message is on its way. I’ll reply shortly.', 'success');
-                form.reset();
-              } else {
-                setMessage('Something went wrong on the server. Try emailing aadthiyaa@gmail.com directly.', 'error');
-              }
-            })
-            .catch(function () {
-              setMessage('Network error — please check your connection or email aadthiyaa@gmail.com directly.', 'error');
-            })
-            .then(function () {
-              btn.disabled = false;
-              btn.textContent = originalLabel;
-            });
+        // SDK exposes a queue-friendly shim before the deferred script loads.
+        window.formspree = window.formspree || function () {
+          (window.formspree.q = window.formspree.q || []).push(arguments);
+        };
+        window.formspree('initForm', {
+          formElement: '#contactForm',
+          formId: 'xkjbenyw'
         });
       }
 
