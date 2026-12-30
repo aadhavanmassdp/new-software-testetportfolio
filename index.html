@@ -189,8 +189,6 @@
 
     /* ============================================================
        HERO — 3D STAGE
-       Parent has perspective + preserve-3d so children's
-       translateZ actually render as depth.
        ============================================================ */
     .hero {
       text-align: center;
@@ -200,8 +198,6 @@
       transform-style: preserve-3d;
       position: relative;
     }
-    /* A flat "backdrop plane" pushed behind the text — this is what
-       gives the hero visible parallax depth when the pointer moves. */
     .hero::before {
       content: "";
       position: absolute;
@@ -239,7 +235,6 @@
     }
     .hero-tagline strong { color: var(--accent); }
 
-    /* Pointer-driven hero parallax (set by JS on the .hero element) */
     .hero {
       --hero-rx: 0deg;
       --hero-ry: 0deg;
@@ -365,17 +360,11 @@
 
     /* ============================================================
        TILT TARGETS — shared plumbing for every [data-tilt] element.
-       CRITICAL FIXES:
-       1) Container gets perspective + preserve-3d so the child's
-          rotateX/rotateY renders as real 3D.
-       2) The hover state does NOT overwrite `transform` with a
-          non-tilt rule — that was killing the tilt.
-       3) The transform is always the same function chain, so the
-          transition has something to interpolate.
        ============================================================ */
     .project-card,
     .ach-card,
-    .service-card {
+    .service-card,
+    .conf-card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius);
@@ -387,11 +376,11 @@
                   transform    var(--dur) var(--ease);
     }
     .project-card { padding: 1.4rem 1.8rem; margin-bottom: 1.3rem; }
-    .ach-card, .service-card { padding: 1.4rem 1.3rem; }
+    .ach-card, .service-card, .conf-card { padding: 1.4rem 1.3rem; }
 
-    /* Parent grids — perspective so the tilt reads as depth */
     .ach-grid,
-    .service-grid {
+    .service-grid,
+    .conf-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 1.2rem;
@@ -399,12 +388,10 @@
       transform-style: preserve-3d;
     }
 
-    /* Tilt transform — the ONLY transform rule on hover for [data-tilt].
-       When --rx/--ry are 0deg, it reads as a flat lift; when JS
-       writes them, it tilts. */
     .project-card[data-tilt],
     .ach-card[data-tilt],
-    .service-card[data-tilt] {
+    .service-card[data-tilt],
+    .conf-card[data-tilt] {
       transform:
         translateZ(0)
         translateY(-4px)
@@ -413,7 +400,8 @@
     }
     .project-card[data-tilt]:hover,
     .ach-card[data-tilt]:hover,
-    .service-card[data-tilt]:hover {
+    .service-card[data-tilt]:hover,
+    .conf-card[data-tilt]:hover {
       border-color: var(--accent);
       box-shadow: 0 20px 34px -14px var(--accent-glow);
       transform:
@@ -426,12 +414,14 @@
     @media (hover: none) {
       .project-card[data-tilt],
       .ach-card[data-tilt],
-      .service-card[data-tilt] {
+      .service-card[data-tilt],
+      .conf-card[data-tilt] {
         transform: none;
       }
       .project-card[data-tilt]:hover,
       .ach-card[data-tilt]:hover,
-      .service-card[data-tilt]:hover { transform: none; }
+      .service-card[data-tilt]:hover,
+      .conf-card[data-tilt]:hover { transform: none; }
     }
 
     .project-header {
@@ -510,11 +500,17 @@
     .exp-desc { color: var(--text-secondary); font-size: 0.94rem; margin-top: 0.35rem; }
 
     /* ---------- Cards content ---------- */
-    .ach-title, .service-title { font-size: 1.02rem; font-weight: 600; margin-bottom: 0.25rem; }
-    .ach-meta { font-size: 0.8rem; color: var(--accent); font-weight: 500; margin-bottom: 0.4rem; }
-    .ach-desc, .service-desc { font-size: 0.9rem; color: var(--text-secondary); }
-    .service-card { display: flex; flex-direction: column; gap: 0.55rem; }
-    .service-desc { flex: 1; }
+    .ach-title, .service-title, .conf-title {
+      font-size: 1.02rem; font-weight: 600; margin-bottom: 0.25rem;
+    }
+    .ach-meta, .conf-meta {
+      font-size: 0.8rem; color: var(--accent); font-weight: 500; margin-bottom: 0.4rem;
+    }
+    .ach-desc, .service-desc, .conf-desc {
+      font-size: 0.9rem; color: var(--text-secondary);
+    }
+    .service-card, .conf-card { display: flex; flex-direction: column; gap: 0.55rem; }
+    .service-desc, .conf-desc { flex: 1; }
     .service-link {
       align-self: flex-start;
       font-size: 0.8rem; font-weight: 600;
@@ -599,12 +595,13 @@
       .project-card[data-tilt],
       .ach-card[data-tilt],
       .service-card[data-tilt],
+      .conf-card[data-tilt],
       .hero-greeting, .hero-name, .hero-tagline { transform: none !important; }
     }
 
     /* ---------- backdrop-filter fallback ---------- */
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      .glass, .glass-dropdown, .form-card, .ach-card, .project-card, .service-card {
+      .glass, .glass-dropdown, .form-card, .ach-card, .project-card, .service-card, .conf-card {
         background: rgba(0, 30, 42, 0.94);
       }
     }
@@ -633,6 +630,7 @@
         <li><a href="#projects"     data-section="projects">Projects</a></li>
         <li><a href="#experience"   data-section="experience">Experience</a></li>
         <li><a href="#achievements" data-section="achievements">Achievements</a></li>
+        <li><a href="#conferences"  data-section="conferences">Conferences</a></li>
         <li><a href="#services"     data-section="services">Services</a></li>
         <li><a href="#contact"      data-section="contact">Contact</a></li>
       </ul>
@@ -844,6 +842,23 @@
       </ul>
     </section>
 
+    <!-- NEW: Conferences -->
+    <section aria-labelledby="conferences-h" id="conferences">
+      <h2 class="section-heading reveal-3d" id="conferences-h">Conferences</h2>
+      <ul class="conf-grid reveal">
+        <li class="conf-card" data-tilt>
+          <h3 class="conf-title">Test Flix</h3>
+          <p class="conf-meta">World leading software testing conference</p>
+          <p class="conf-desc">Attended and participated in workshops on modern testing strategies, CI/CD integration, and AI in QA. Networked with industry experts.</p>
+        </li>
+        <li class="conf-card" data-tilt>
+          <h3 class="conf-title">TestMu</h3>
+          <p class="conf-meta">World's largest software testing conference</p>
+          <p class="conf-desc">Engaged in sessions about test automation frameworks, performance testing, and emerging tools. Collaborated with testers from global companies.</p>
+        </li>
+      </ul>
+    </section>
+
     <section aria-labelledby="services-h" id="services">
       <h2 class="section-heading reveal-3d" id="services-h">Freelance services</h2>
       <div class="glass card-pad reveal">
@@ -983,8 +998,7 @@
       }
 
       /* ============================================================
-         4. 3D TILT — fires on pointerenter AND pointermove so the
-         first hover immediately tilts even before the pointer moves.
+         4. 3D TILT — pointer-driven
          ============================================================ */
       function initTilt() {
         if (reduceMotion) return;
@@ -1031,10 +1045,7 @@
       }
 
       /* ============================================================
-         5. HERO PARALLAX — sets --hero-rx/--hero-ry on .hero so the
-         children (which already have translateZ) visibly rotate
-         around the pointer. This is what makes the hero's Z-depth
-         readable at rest.
+         5. HERO PARALLAX
          ============================================================ */
       function initHeroParallax() {
         if (reduceMotion) return;
